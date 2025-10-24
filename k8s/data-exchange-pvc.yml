@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: data-exchange-pvc
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: exchange
+  template:
+    metadata:
+      labels:
+        app: exchange
+    spec:
+      containers:
+      - name: busybox
+        image: busybox:1.28
+        command: ['sh', '-c', 'while true; do echo Success! >> /tmp/exchange/pv/data.txt; sleep 5; done'] 
+        volumeMounts:
+        - name: vol
+          mountPath: /tmp/exchange/pv
+      - name: multitool
+        image: wbitt/network-multitool
+        env:
+          - name: HTTP_PORT
+            value: "8080"
+        volumeMounts:
+        - name: vol
+          mountPath: /tmp/exchange/pv
+      volumes:
+      - name: vol
+        persistentVolumeClaim:
+          claimName: pvc

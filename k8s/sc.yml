@@ -1,0 +1,56 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: sc
+provisioner: microk8s.io/hostpath
+volumeBindingMode: WaitForFirstConsumer
+#reclaimPolicy: Retain
+#allowVolumeExpansion: true
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-sc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: sc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: exchange-pvc-sc
+  labels:
+    app: exchange
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: exchange
+  template:
+    metadata:
+      labels:
+        app: exchange
+    spec:
+      containers:
+      - name: busybox
+        image: busybox:1.28
+        command: ['sh', '-c', 'while true; do echo Success! >> /tmp/exchange/sc/data.txt; sleep 5; done'] 
+        volumeMounts:
+        - name: vol
+          mountPath: /tmp/exchange/sc
+      - name: multitool
+        image: wbitt/network-multitool
+        env:
+          - name: HTTP_PORT
+            value: "8080"
+        volumeMounts:
+        - name: vol
+          mountPath: /tmp/exchange/sc
+      volumes:
+        - name: vol
+          persistentVolumeClaim:
+            claimName: pvc-sc
